@@ -7,128 +7,55 @@
 4. [Multitenant Data Model (DDL + RLS + Policy Code)](#4-multitenant-data-model-ddl--rls--policy-code)
 5. [Security Control Matrix (SOC 2 + FedRAMP)](#5-security-control-matrix-soc-2--fedramp)
 6. [End-to-End RAG + Agent Flow](#6-end-to-end-rag--agent-flow)
-7. [90-Day Vertical Slice Plan (Inspections MVP)](#7-90-day-vertical-slice-plan-inspections-mvp)
+7. [Inspections MVP Focus Areas](#7-inspections-mvp-focus-areas)
 8. [OpenAPI + AsyncAPI Examples](#8-openapi--asyncapi-examples)
 9. [DevEx Plan (Repo Layout, CI/CD, Local Containers)](#9-devex-plan-repo-layout-cicd-local-containers)
 10. [Operability (Dashboards, Synthetic Checks, Chaos, FinOps)](#10-operability-dashboards-synthetic-checks-chaos-finops)
 11. [Risk Register (Top 10)](#11-risk-register-top-10)
 12. [Cross-Cutting Packs (A-I)](#12-cross-cutting-packs-ai)
-13. [Progress Log](#13-progress-log)
-14. [Design Log](#14-design-log)
+13. [Progress Summary](#13-progress-summary)
+14. [Design Decisions](#14-design-decisions)
 15. [Production Launch Expansion (Optional)](#15-production-launch-expansion-optional)
 
 ---
 
 ## 1. Architecture Diagram
-```mermaid
-%% Overall architecture (see docs/diagrams/overall-architecture.mmd)
-graph TD
-  subgraph Clients
-    Web[Web MFEs (React + Module Federation)]
-    Mobile[Mobile App (React Native + WatermelonDB)]
-    PartnerPortal[Partner / OEM Portals]
-  end
 
-  subgraph Edge
-    EdgeSync[Edge Sync Service (Temporal Workers + CRDT)]
-    CV[On-device Models (Whisper.cpp, YOLO)]
-  end
+**Layers & Components**
 
-  subgraph Platform["Gateway & Control Plane"]
-    Gateway[API Gateway (Envoy + mTLS)]
-    TenantCore[Tenant Core (Provisioning, Licensing, Billing)]
-    TemplateSvc[Template Pack Registry]
-    Identity[Identity (Keycloak + Device Posture)]
-  end
+| Layer | Components |
+|---|---|
+| Clients | Web MFEs (React + Module Federation), Mobile App (React Native + WatermelonDB), Partner / OEM Portals |
+| Edge | Edge Sync Service (Temporal Workers + CRDT), On-device Models (Whisper.cpp, YOLO) |
+| Gateway & Control Plane | API Gateway (Envoy + mTLS), Tenant Core (Provisioning, Licensing, Billing), Template Pack Registry, Identity (Keycloak + Device Posture) |
+| Domain Microservices | Inspections, NDT, Mechanical Integrity, Turnaround Planning, Turnaround Execution, Safety & Permits, Compliance Hub, Asset & Inventory Tracking |
+| Agentic & Analytics | RAG Orchestrator, GPT-5 Frontier Model, AI Summaries & Translation, Simulation & Scenario Engine, Analytics Platform (ClickHouse, Grafana) |
+| Data Plane | Postgres + pgvector + RLS, MinIO / Object Storage, ClickHouse, OpenSearch, Metadata Store (Mongo), Neo4j Asset Graph, Redis Cache |
+| Operations | OpenTelemetry Collectors, Prometheus / Loki, OpenCost, CI/CD (GitHub Actions) |
 
-  subgraph Domain["Domain Microservices"]
-    Inspections[Inspections]
-    NDT[NDT]
-    Integrity[Mechanical Integrity]
-    TurnPlan[Turnaround Planning]
-    TurnExec[Turnaround Execution]
-    Safety[Safety & Permits]
-    Compliance[Compliance Hub]
-    Assets[Asset & Inventory Tracking]
-  end
+**Primary Flows**
 
-  subgraph AI["Agentic & Analytics"]
-    RAG[RAG Orchestrator]
-    GPT5[(GPT-5 Frontier Model)]
-    Summaries[AI Summaries & Translation]
-    Simulation[Simulation & Scenario Engine]
-    Analytics[Analytics Platform (ClickHouse, Grafana)]
-  end
-
-  subgraph Data["Data Plane"]
-    Postgres[(Postgres + pgvector + RLS)]
-    MinIO[(MinIO / Object Storage)]
-    ClickHouse[(ClickHouse)]
-    OpenSearch[(OpenSearch)]
-    Mongo[(Metadata Store)]
-    Neo4j[(Neo4j Asset Graph)]
-    Redis[(Redis Cache)]
-  end
-
-  subgraph Operations["Observability, CI/CD & FinOps"]
-    OTel[OpenTelemetry Collectors]
-    Prom[Prometheus / Loki]
-    OpenCost[OpenCost]
-    CI[CI/CD (GitHub Actions)]
-  end
-
-  Web --> Gateway
-  Mobile --> EdgeSync --> Gateway
-  PartnerPortal --> Gateway
-
-  Gateway --> TenantCore
-  Gateway --> Domain
-
-  TenantCore --> TemplateSvc
-  TenantCore --> Identity
-  TenantCore --> OpenCost
-
-  TemplateSvc --> Domain
-  Identity --> Domain
-
-  Domain --> RAG
-  Domain --> Analytics
-  Domain --> Data
-  Domain --> OpenCost
-  Domain --> OTel
-
-  RAG --> GPT5
-  RAG --> Data
-  Summaries --> Inspections
-  Simulation --> Analytics
-
-  EdgeSync --> Data
-  CV --> EdgeSync
-
-  Analytics --> Domain
-  Analytics --> OpenCost
-
-  OTel --> Prom
-  CI --> Gateway
-  CI --> Domain
-
-  Postgres -.-> TenantCore
-  Mongo -.-> TemplateSvc
-  MinIO -.-> Domain
-  ClickHouse -.-> Analytics
-  OpenSearch -.-> RAG
-  Neo4j -.-> Domain
-  Redis -.-> EdgeSync
-```
+| From | To | Notes |
+|---|---|---|
+| Clients | API Gateway | Web and partner portals connect directly; mobile clients sync via Edge Sync when offline. |
+| Edge Sync | API Gateway | Temporal workers reconcile CRDT state and enforce device posture before handing off. |
+| API Gateway | Tenant Core | Handles provisioning, licensing, billing, and forwards cost data into OpenCost. |
+| API Gateway | Domain Microservices | Routes tenant-scoped traffic with rate limiting and policy enforcement. |
+| Tenant Core | Template Pack Registry / Identity | Supplies onboarding templates and identity context for downstream services. |
+| Domain Microservices | RAG Orchestrator & Analytics | Domain data fuels agent reasoning and analytics workloads. |
+| Domain Microservices | Data Plane | Persist business state, media, and vector embeddings per tenant. |
+| RAG Orchestrator | GPT-5 & Data Plane | Retrieves context, executes guardrailed prompts, and stores outputs with lineage. |
+| Edge Sync | Data Plane | Writes media and sync deltas directly to tenant buckets and tables. |
+| Operations Stack | All Services | Collects telemetry, cost metrics, and CI/CD events for observability and compliance. |
 
 - GPT-5 is invoked only through the RAG orchestrator, which enforces policy guardrails and tenant-scoped context windows.
 - Template pack registry and modular licensing services support multi-vertical onboarding for plant owners, contractors, and OEM partners.
 - All services emit OpenTelemetry traces/metrics/logs collected into Prometheus, Loki, and ClickHouse; FinOps metrics flow into OpenCost and Grafana dashboards.
 
-> Additional diagrams powered by Mermaid are available in `docs/diagrams/`:
-> - `overall-architecture.mmd` (same as above, for reuse in other docs)
-> - `tenant-onboarding.mmd` (guided provisioning flow)
-> - `agentic-inspection-flow.mmd` (detailed RAG/GPT-5 inspection sequence)
+> Additional visual diagrams are available in `docs/diagrams/`:
+> - `overall-architecture.mmd`
+> - `tenant-onboarding.mmd`
+> - `agentic-inspection-flow.mmd`
 
 ---
 
@@ -151,17 +78,17 @@ Service | Responsibilities | SLO (Availability unless noted) | Isolation Model
 ---
 
 ## 3. Technology Choices Table
-Capability | Option A | Option B | Recommendation & Cost Impact
----|---|---|---
-API layer | Fastify + TypeScript, Zod schemas, tRPC bridge (shared language with frontend) | Go Fiber/Chi, native concurrency, lower memory | Default to Fastify for velocity and consolidated skillset; allocate CPU quotas + worker threads to control cost. Adopt Go for compute-intensive services (`media-ingest`, `interop-hub`) as needed.
-Messaging | NATS JetStream (lightweight, edge-friendly) | Apache Kafka (durable, heavy ingest) | Hybrid: NATS for low-latency sync and mobile delta; Kafka for ETL and interoperability streams. Extra ops cost offset by right-fitting workloads.
-Workflow | Temporal OSS (multi-language SDK) | Camunda 8 OSS | Temporal chosen for strong developer UX and TypeScript SDK alignment. Run on Kubernetes with Postgres persistence; autoscale workers to manage cost.
-Search | OpenSearch | Typesense | OpenSearch selected for scale, analytics integration, and better federation support. Offer Typesense for dedicated single-purpose tenants if simpler operations needed.
-Vector | Postgres pgvector | Qdrant (Rust) | pgvector as default for SQL governance and reduced ops surface. Qdrant optional for GPU-accelerated tenants; cost analysis per tier.
-Media storage | MinIO Gateway, S3-compatible | Ceph RGW | MinIO chosen for simpler OSS operations; Ceph for dedicated high-throughput tenants. Object lifecycle rules enforce cost controls.
-Observability | OpenTelemetry -> Prometheus/Loki/Grafana + ClickHouse | DataDog (commercial) | OSS-first stack avoids license lock-in; cost is infra (manageable via retention policies). DataDog optional for customers requiring FedRAMP High (via BYO).
-Agent reasoning model | GPT-5 via MCP connector (managed frontier model) | OSS instruct models (Llama/Mixtral) with distillation | Use GPT-5 as default for complex inspections analysis and synthesis, backed by guardrails and cost monitoring; provide OSS fallback for offline or cost-sensitive tenants.
-IaC/GitOps | Terraform (OpenTofu) + Argo CD | Pulumi + Flux | Select OpenTofu + Argo CD aligning with OSS-first, GitOps; Pulumi available for teams preferring code-first approach. Cost: open source, with engineering investment in modules.
+Capability | Highly Valued Choice | Rationale
+---|---|---
+API layer | Fastify + TypeScript (primary) with targeted Go services | Shared language with frontend accelerates delivery; worker threads handle throughput while Go remains available for compute-heavy components like `media-ingest` and `interop-hub`.
+Messaging | Hybrid NATS JetStream + Apache Kafka | NATS covers low-latency edge sync and offline deltas; Kafka anchors durable ingest and interoperability streams, ensuring the right tool for each workload.
+Workflow | Temporal OSS | Strong TypeScript SDK support and reliable execution semantics simplify long-running workflows on Kubernetes-backed Postgres persistence.
+Search | OpenSearch | Scales with federated analytics needs, integrates smoothly with observability stack, and supports multi-tenant isolation patterns.
+Vector | Postgres pgvector with optional Qdrant extension | Keeps governance centralized in SQL with RLS; Qdrant remains an opt-in accelerator for high-dimensional tenants without complicating the baseline.
+Media storage | MinIO Gateway (S3-compatible) | Lightweight OSS footprint with lifecycle policies for governance; scales to dedicated deployments when throughput demands grow.
+Observability | OpenTelemetry → Prometheus/Loki/Grafana + ClickHouse | OSS-first telemetry ensures deep visibility, cost tagging, and flexible retention without commercial lock-in.
+Agent reasoning model | GPT-5 via MCP connector (guardrailed) | Frontier capability provides high-quality reasoning while MCP enforcement protects tenant context; distilled OSS models remain available as fallbacks.
+IaC/GitOps | OpenTofu (Terraform) + Argo CD | Aligns with GitOps practices, reusable modules, and policy enforcement across environments while staying open source.
 
 ---
 
@@ -515,14 +442,12 @@ def process_media(tenant_id, media_path, metadata):
 
 ---
 
-## 7. 90-Day Vertical Slice Plan (Inspections MVP)
-Phase | Days | Goals | Key Deliverables | Exit Criteria
----|---|---|---|---
-Foundations | 0-30 | Stand up core infra (K8s, Postgres, MinIO, NATS, Temporal); implement auth + tenant provisioning; lay down React/React Native shell with offline cache | GitOps repo, SSO integration, offline login cache, initial RLS tables, CI pipeline with security scanners | Demo tenant provisioning + offline login; load test baseline; SOC2 readiness checklist initiated
-Product Slice | 31-60 | Implement inspection capture (mobile), multimodal ingest, OCR + embeddings, baseline RAG assistant | Media ingest service, Whisper.cpp integration, CRDT sync, pgvector search, Grafana dashboards MVP, OpenCost metrics | Agent returns recommendations citing sources; FinOps dashboard shows per-tenant cost; red-team AI eval run
-Validation & Scale | 61-90 | Analytics dashboards, prescriptive recommendations, FinOps alerts, compliance evidence automation, synthetic monitoring | ClickHouse analytics slice, predictive model baseline, human-in-the-loop queue, SOC2/FedRAMP control mapping, chaos test run | Pilot with 2 tenants across regions; DR drill executed; compliance evidence pack generated
+## 7. Inspections MVP Focus Areas
+- **Foundations** — Stand up core infrastructure (K8s, Postgres, MinIO, NATS, Temporal), implement auth and tenant provisioning, and lay down React/React Native shells with offline cache. Key outcomes include a GitOps repo, SSO integration, offline login cache, initial RLS tables, and a CI pipeline with security scanners.
+- **Product Slice** — Deliver inspection capture on mobile, multimodal ingest, OCR plus embeddings, and a baseline RAG assistant. Outputs cover the media ingest service, Whisper.cpp integration, CRDT sync, pgvector search, Grafana dashboards MVP, and OpenTelemetry-driven metrics surfaced in OpenCost.
+- **Validation & Scale** — Add analytics dashboards, prescriptive recommendations, FinOps alerts, compliance evidence automation, and synthetic monitoring. Deliverables extend to a ClickHouse analytics slice, predictive model baseline, human-in-the-loop queue, SOC2/FedRAMP control mappings, and chaos test execution.
 
-Each phase concludes with security review, performance test, and cost analysis to support go/no-go for next phase.
+Each focus area concludes with security review, performance test, and governance checks to support go/no-go for subsequent work.
 
 ---
 
@@ -829,12 +754,6 @@ If the programme elects to deliver inspections as a fully production-ready SaaS 
 - Production-grade integration adapters (SAP PM, Maximo, OPC UA, ISA-95) with monitoring and certification.
 - Automated data governance at scale (retention, archival, DSR workflows, tenant export tooling).
 
-### Extended Timeline & Investment
-- Estimated schedule: ~24 weeks (6 months) across Foundations, Product Build, and Production Hardening phases.
-- Additional delivery workstreams (multi-region reliability, compliance ops, billing, support, integration adapters, large-scale testing, data governance) add ~56 person-months (~$1.12M at $20K/person-month).
-- Additional cloud/tooling burn for expanded environments and compliance tooling ~ $195K (bringing total infra estimate to ~$490K).
-- Net programme investment for production launch ~ **$3.2M** (labour + infrastructure) plus external audit fees ($75-150K) and post-launch support staffing.
-
 ### Operational Checkpoints
 - Multi-region failover validated with documented RTO/RPO achievement.
 - Load/chaos tests prove compliance with tenant SLAs and autoscaling policies.
@@ -844,42 +763,37 @@ If the programme elects to deliver inspections as a fully production-ready SaaS 
 - Integration adapters certified with pilot tenants; observability dashboards in place for each.
 - Data governance automation (retention, DSR, archival) tested across all tenant tiers.
 
-> See `docs/plans/inspections-mvp-development-plan.md` for detailed workstream backlog and cost assumptions underpinning this expansion.
+> See `docs/plans/inspections-mvp-development-plan.md` for detailed workstream backlog underpinning this expansion.
 
 ---
 
-## 13. Progress Log
-Date (UTC) | Deliverable | Status | Notes
----|---|---|---
-2025-10-08 | Architecture Diagram | Completed | ASCII architecture + observability taps documented.
-2025-10-08 | Service Catalog | Completed | SLOs and isolation details captured for core services.
-2025-10-08 | Technology Choices | Completed | Option analysis with cost impact recorded.
-2025-10-08 | Multitenant Data Model | Completed | DDL, RLS, OpenFGA, Cedar examples provided.
-2025-10-08 | Security Matrix | Completed | SOC 2 + FedRAMP mapping finalized.
-2025-10-08 | RAG + Agent Flow | Completed | Workflow, MCP tools, worker snippet outlined.
-2025-10-08 | 90-Day Vertical Slice | Completed | Phase plan with exit criteria set.
-2025-10-08 | OpenAPI + AsyncAPI | Completed | Example specs drafted.
-2025-10-08 | DevEx Plan | Completed | Repo structure, CI/CD, IaC snippets defined.
-2025-10-08 | Operability Plan | Completed | Dashboards, synthetics, chaos, FinOps plan captured.
-2025-10-08 | Risk Register | Completed | Top risks + mitigations listed.
-2025-10-08 | Cross-Cutting Packs | Completed | Packs A-I detailed with code samples.
-2025-10-09 | Production Launch Expansion | Completed | Added optional roadmap, cost, and capability checklist for direct-to-production delivery.
-
-Upcoming Progress Targets:
-- 2025-10-15: Validate deliverables with product/security leads, update plan with feedback.
-- 2025-10-22: Add baseline cost model and GPU sizing estimates.
-- 2025-10-31: Extend RAG plan with evaluation metrics dashboards.
+## 13. Progress Summary
+Deliverable | Status | Notes
+---|---|---
+Architecture Diagram | Completed | ASCII architecture + observability taps documented.
+Service Catalog | Completed | SLOs and isolation details captured for core services.
+Technology Choices | Completed | Option analysis with trade-offs recorded.
+Multitenant Data Model | Completed | DDL, RLS, OpenFGA, Cedar examples provided.
+Security Matrix | Completed | SOC 2 + FedRAMP mapping finalized.
+RAG + Agent Flow | Completed | Workflow, MCP tools, worker snippet outlined.
+Inspections MVP Plan | Completed | Focus areas and exit criteria documented.
+OpenAPI + AsyncAPI | Completed | Example specs drafted.
+DevEx Plan | Completed | Repo structure, CI/CD, IaC snippets defined.
+Operability Plan | Completed | Dashboards, synthetics, chaos, FinOps plan captured.
+Risk Register | Completed | Top risks + mitigations listed.
+Cross-Cutting Packs | Completed | Packs A-I detailed with code samples.
+Production Launch Expansion | Completed | Added optional roadmap and capability checklist for direct-to-production delivery.
 
 ---
 
-## 14. Design Log
-Timestamp (UTC) | Decision | Rationale | Impact
----|---|---|---
-2025-10-08T22:15 | Selected Fastify + TypeScript for API layer | Shared language with frontend, rapid prototyping, strong type safety | Aligns backend/frontend, reduces context switching; moderate Node scaling cost managed via quotas.
-2025-10-08T22:25 | Adopted hybrid NATS + Kafka messaging | Distinct workloads require low-latency sync and durable ingest | Adds ops complexity but ensures edge performance + interoperability reliability.
-2025-10-08T22:32 | Chose Temporal for workflows | Temporal offers TypeScript SDK, strong reliability semantics | Simplifies long-running workflows, integrates with existing TypeScript skillset.
-2025-10-08T22:40 | Decided on pgvector as default vector store | Simplify governance, reuse Postgres RLS, reduce infra footprint | Minimizes new data planes; allows optional Qdrant for heavy tenants.
-2025-10-08T22:48 | Enforced Cedar policies for device posture | Need ABAC with device attributes for security compliance | Strengthens edge security, supports FedRAMP/IEC requirements.
-2025-10-08T22:55 | Structured 90-day vertical slice around inspections | Inspections deliver multimodal capture + analytics + FinOps | Provides tangible value fast, exercises core platform components.
-2025-10-08T23:05 | Established OpenTelemetry-first observability | OSS-first, supports deep tenant usage & AI metrics | Enables real-time insight, links to cost tracking, supports AI safety.
-2025-10-08T23:12 | Defined cross-cutting packs (A-I) | Ensure regulatory, interoperability, safety, accessibility coverage | Aligns stakeholders, provides reusable compliance artifacts.
+## 14. Design Decisions
+Decision | Rationale | Impact
+---|---|---
+Selected Fastify + TypeScript for API layer | Shared language with frontend, rapid prototyping, strong type safety | Aligns backend/frontend, reduces context switching; moderate Node scaling cost managed via quotas.
+Adopted hybrid NATS + Kafka messaging | Distinct workloads require low-latency sync and durable ingest | Adds ops complexity but ensures edge performance + interoperability reliability.
+Chose Temporal for workflows | Temporal offers TypeScript SDK, strong reliability semantics | Simplifies long-running workflows, integrates with existing TypeScript skillset.
+Decided on pgvector as default vector store | Simplify governance, reuse Postgres RLS, reduce infra footprint | Minimizes new data planes; allows optional Qdrant for heavy tenants.
+Enforced Cedar policies for device posture | Need ABAC with device attributes for security compliance | Strengthens edge security, supports FedRAMP/IEC requirements.
+Structured inspections focus areas around phased delivery | Inspections deliver multimodal capture + analytics + FinOps | Provides tangible value fast, exercises core platform components.
+Established OpenTelemetry-first observability | OSS-first, supports deep tenant usage & AI metrics | Enables real-time insight, links to governance tracking, supports AI safety.
+Defined cross-cutting packs (A-I) | Ensure regulatory, interoperability, safety, accessibility coverage | Aligns stakeholders, provides reusable compliance artifacts.
