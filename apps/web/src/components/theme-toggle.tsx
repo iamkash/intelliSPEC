@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Check, Moon, Palette, Sun } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,22 @@ const THEME_COLORS = [
 
 export const ThemeToggle = () => {
   const { mode, color, setMode, setColor } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  // Avoid hydration mismatch by only rendering theme-dependent UI after mount
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Render a safe default during SSR to avoid hydration mismatch
+  if (!mounted) {
+    return (
+      <Button variant="ghost" size="icon" className="relative rounded-full">
+        <Sun className="h-4 w-4" />
+        <span className="sr-only">Toggle theme</span>
+      </Button>
+    );
+  }
 
   return (
     <DropdownMenu>

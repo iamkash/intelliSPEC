@@ -48,24 +48,24 @@ export const useTheme = () => {
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-const loadMode = (): ThemeMode => {
-  if (typeof window === "undefined") return "light";
+const loadMode = (fallback?: ThemeMode): ThemeMode => {
+  if (typeof window === "undefined") return fallback ?? "light";
   const prefersDark = window.matchMedia(PREFERS_DARK_MEDIA_QUERY).matches;
   try {
     const stored = localStorage.getItem(THEME_STORAGE_MODE_KEY);
     if (stored === "light" || stored === "dark") return stored;
-    if (stored === null) return prefersDark ? "dark" : "light";
+    if (stored === null) return fallback ?? (prefersDark ? "dark" : "light");
   } catch {}
-  return prefersDark ? "dark" : "light";
+  return fallback ?? (prefersDark ? "dark" : "light");
 };
 
-const loadColor = (): ThemeColor => {
-  if (typeof window === "undefined") return "default";
+const loadColor = (fallback?: ThemeColor): ThemeColor => {
+  if (typeof window === "undefined") return fallback ?? "default";
   try {
     const stored = localStorage.getItem(THEME_STORAGE_COLOR_KEY);
     if (stored) return stored as ThemeColor;
   } catch {}
-  return "default";
+  return fallback ?? "default";
 };
 
 const saveMode = (mode: ThemeMode) => {
@@ -91,14 +91,20 @@ const removeSavedMode = () => {
 
 type ThemeProviderProps = {
   children: React.ReactNode;
+  initialMode?: ThemeMode;
+  initialColor?: ThemeColor;
 };
 
-export const ThemeProvider = ({ children }: ThemeProviderProps) => {
+export const ThemeProvider = ({
+  children,
+  initialMode,
+  initialColor,
+}: ThemeProviderProps) => {
   const [mode, setModeState] = useState<ThemeMode>(() =>
-    typeof window === "undefined" ? "light" : loadMode()
+    typeof window === "undefined" ? initialMode ?? "light" : loadMode(initialMode)
   );
   const [color, setColorState] = useState<ThemeColor>(() =>
-    typeof window === "undefined" ? "default" : loadColor()
+    typeof window === "undefined" ? initialColor ?? "default" : loadColor(initialColor)
   );
   const [modePersisted, setModePersisted] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -110,8 +116,8 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   });
 
   useIsomorphicLayoutEffect(() => {
-    setModeState(loadMode());
-    setColorState(loadColor());
+    setModeState(loadMode(initialMode));
+    setColorState(loadColor(initialColor));
     setModePersisted(() => {
       if (typeof window === "undefined") return false;
       try {
@@ -120,7 +126,7 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
         return false;
       }
     });
-  }, []);
+  }, [initialMode, initialColor]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -162,12 +168,14 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
           setModeState(event.newValue);
         } else if (event.newValue === null) {
           setModePersisted(false);
-          setModeState(loadMode());
+          setModeState(loadMode(initialMode));
         }
       }
       if (event.key === THEME_STORAGE_COLOR_KEY) {
         if (event.newValue) {
           setColorState(event.newValue as ThemeColor);
+        } else if (event.newValue === null) {
+          setColorState(loadColor(initialColor));
         }
       }
     };
@@ -179,7 +187,7 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
       media.removeEventListener("change", handleMediaChange);
       window.removeEventListener("storage", handleStorage);
     };
-  }, [modePersisted]);
+  }, [modePersisted, initialMode, initialColor]);
 
   const setMode = useCallback((newMode: ThemeMode) => {
     setModePersisted(true);
