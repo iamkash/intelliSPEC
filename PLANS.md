@@ -148,15 +148,15 @@ Deliver the first production-ready slice of the intelliSPEC platform: a cloud-na
 
 | WBS | Type | Deliverable | Description | Owner | Status | Metrics |
 | --- | --- | --- | --- | --- | --- | --- |
-| 5.1 | Epic | Design system & theming | Component library, theming tokens, accessibility audits | TBD | Not Started | Storybook shipped |
+| 5.1 | Epic | Design system & theming | Component library, theming tokens, accessibility audits | Codex | In Progress | Storybook shipped |
 | 5.2 | Epic | Conversational UI slice | Voice-first UX, chat orchestration, video annotation | TBD | Not Started | Vertical slice deploys |
 | 5.3 | Epic | Cross-platform packaging | Expo/React Native/Tauri builds + store readiness | TBD | Not Started | Store pipelines ready |
 
 | WBS | Story | Shippable Output | Owner | Status | Leading Metric |
 | --- | --- | --- | --- | --- | --- |
-| 5.1.1 | Component library scaffold | Storybook + design tokens + CI visual regression | TBD | Not Started | Professional dual-theme layout (light/dark) with header toggle |
+| 5.1.1 | Component library scaffold | Storybook + design tokens + CI visual regression | Codex | In Progress | Professional dual-theme layout (light/dark) with header toggle |
 | 5.1.2 | Accessibility & theming review | Accessibility report + theme packs published | TBD | Not Started | WCAG AA compliance |
-| 5.1.3 | Theme palette selector | Header toggle offering default palette (#002060, #0070C0, #54BAA0) + custom colour picker | TBD | Not Started | Theme picker available in Storybook + web shell |
+| 5.1.3 | Theme palette selector | Header toggle offering default palette (#002060, #0070C0, #54BAA0) + custom colour picker | Codex | In Progress | Theme picker available in Storybook + web shell |
 | 5.2.1 | Conversational flow slice | Auth → workspace selection → facility insights flow deployed | TBD | Not Started | NPS beta ≥8 |
 | 5.2.2 | Media annotation & offline sync | Video/image capture with offline queue + CRDT sync | TBD | Not Started | Sync conflicts resolved |
 | 5.3.1 | Mobile pipelines | Expo EAS builds + App Store/Play metadata ready | TBD | Not Started | TestFlight/Play beta live |
@@ -240,7 +240,7 @@ Deliver the first production-ready slice of the intelliSPEC platform: a cloud-na
 - [ ] Architecture blueprint & C4 diagrams approved
 - [ ] Platform infrastructure and identity stack deployed to dev
 - [ ] AI ingestion and evaluation pipelines operational
-- [ ] Design system & conversational UI slice shipped
+- [ ] Design system & conversational UI slice shipped _(Next.js + Tailwind shell with shadcn/ui baseline, adaptive palette controls, and dashboard skeleton with fixed header/sidebar/footer)_
 - [ ] Marketplace foundation live for internal modules
 - [ ] External API Inspections MVP ready for pilot
 - [ ] Security/compliance automation passing
@@ -248,7 +248,8 @@ Deliver the first production-ready slice of the intelliSPEC platform: a cloud-na
 
 ## Surprises & discoveries
 
-- None yet — populate as we uncover new information or constraints.
+- create-next-app defaults to the Tailwind v4 preview; shadcn/ui currently requires Tailwind v3, so we pinned the workspace to v3.4.x with custom design tokens to preserve the intelliSPEC palette.
+- Dashboard shell now anchors fixed header/footer/sidebar; mobile collapse UX still needs an overlay pattern in a follow-up slice.
 
 ## Decision log
 
@@ -259,6 +260,8 @@ Deliver the first production-ready slice of the intelliSPEC platform: a cloud-na
 | Temporal for orchestration | Handles long-running workflows, retries, human-in-loop | Airflow, Durable Functions | Temporal |
 | Milvus + sentence-transformers for vector store | Open-source, scalable multimodal support | Pinecone, Weaviate | Milvus |
 | Whisper + custom fine-tuning for speech | High accuracy offline, open weights | Azure Speech, Google STT | Whisper |
+| Bootstrap UI with Next.js App Router before Nx migration | Unblocks design system work immediately while Nx workspace planning continues | Full Nx scaffold before any UI work | Stage UI inside Next.js app, migrate into Nx structure during platform bootstrap |
+| Pin Tailwind CSS to v3.4 for shadcn/ui compatibility | Enables shadcn component library integration without diverging from official presets | Wait for shadcn Tailwind v4 support, adopt alternative design system | Tailwind v3.4 with custom CSS variable theme + shadcn/ui registry |
 
 ## Risks & mitigation
 
