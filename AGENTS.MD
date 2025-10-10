@@ -15,12 +15,14 @@ intelliSPEC is a next-generation, AI-native, modular B2B SaaS platform for indus
 ## Code conventions & style
 
 - **Language & stack**: TypeScript-first (frontend, backend services via NestJS/Fastify), Python for ML workloads, Terraform for infra, OpenAPI/GraphQL for contracts. Favor Nx workspace structure with `apps/` (web, mobile, services) and `packages/` (domain libraries, UI kit, agents, schema).
-- **Patterns**: Domain-driven design for core domains (Asset, Inspection, Recommendation). Event-driven microservices with Temporal for orchestration and CQRS for read scalability. Metadata-driven rendering (JSON Schema + React JSON forms) but default to conversational/voice-first interactions mediated by agent flows.
+- **Patterns**: Domain-driven design for core domains (Asset, Inspection, Recommendation). Event-driven microservices with Temporal for orchestration and CQRS for read scalability. Metadata-driven rendering (JSON Schema + React JSON forms) but default to conversational/voice-first interactions mediated by agent flows. Frontend is organised as composable micro-frontends that can be built, tested, and deployed independently behind a shared shell.
 - **Naming**: kebab-case for folders, camelCase for variables/functions, PascalCase for components/types, SNAKE_CASE for env vars. Prefix AI helper modules with `Ai` and metadata schemas with `md-`.
 - **Code style**: ESLint + Prettier enforced. Keep functions <40 lines, prefer pure functions for calculations, document exports with TSDoc when logic is non-trivial. Use React Server Components for read-heavy pages, Suspense for async data.
 - **AI models**: default to cutting-edge open or frontier foundation models (e.g., GPT-4.1/GPT-5 previews, Claude 3 Opus, Gemini Ultra, Llama/Mistral variants, Sora-equivalent vision) with clear evaluation criteria; document provenance, licensing, and fallback models in metadata.
-- **UI components & visualization**: leverage best-in-class visualization stacks (Deck.gl, Kepler.gl, CesiumJS, Plotly, ECharts 5+, LightningChart, Observable Plot, Visx, XR/3D when relevant). Benchmark emerging libraries and upgrade when new capabilities materially improve UX or insight delivery.
-- **Cross-platform delivery**: mobile/desktop experiences ship via Expo EAS (iOS/Android), React Native Windows, and Tauri/Electron wrappers for offline-capable field tooling. Keep release pipelines ready for App Store, Google Play, Microsoft Store, and enterprise MDM distributions.
+- **UI components & visualization**: build on Tailwind + shadcn/ui primitives (including official layout blocks such as `sidebar-01`) and augment with best-in-class visualization stacks (Deck.gl, Kepler.gl, CesiumJS, Plotly, ECharts 5+, LightningChart, Observable Plot, Visx, XR/3D when relevant). No bespoke component libraries unless approved.
+- **Theme system**: deliver a professional, minimalist layout with light/dark themes, a header toggle, and a primary palette selector defaulting to `#002060`, `#0070C0`, `#54BAA0`. Shared theme logic must be reusable across web and mobile.
+- **Shared web/mobile UI**: centralize reusable React logic (components, hooks, state) in shared packages so both Next.js and Expo/React Native shells use the same codebase, with `*.web.tsx` / `*.native.tsx` wrappers only where platform-specific behavior is mandatory.
+- **Cross-platform delivery**: mobile/desktop experiences ship via Expo EAS (iOS/Android), React Native Windows, and Tauri/Electron wrappers for offline-capable field tooling. Keep release pipelines ready for App Store, Google Play, Microsoft Store, and enterprise MDM distributions. Enforce independent build/test/deploy pipelines for each micro-frontend and microservice so they can scale and release on their own cadence.
 
 ## Testing / quality gates
 
@@ -51,6 +53,7 @@ intelliSPEC is a next-generation, AI-native, modular B2B SaaS platform for indus
 - Work within the repo root unless explicitly authorized. Do not delete assets outside `apps/`, `packages/`, or `infra/` without approval.
 - Prefer open-source libraries/frameworks that meet enterprise support requirements. Document any proprietary dependency with rationale.
 - Continuously benchmark state-of-the-art AI models and upgrade pipelines when evaluations demonstrate material improvements while meeting compliance constraints.
+- Treat each microservice and micro-frontend as an independently deployable unit: version APIs, maintain contract tests, and ensure rollbacks do not impact other modules.
 - Keep all frameworks, testing/scanning toolchains, and visualization libraries on latest stable or sanctioned preview releases; schedule rolling upgrades in backlog to avoid version drift.
 - Ensure mobile (iOS/Android) and desktop (Windows) packaging pipelines stay current with platform SDK requirements (Xcode, Android SDK, Windows SDK) and store compliance guidelines.
 - Before implementing logic, ensure test scaffolding exists (happy path + edge). Never merge without running the relevant test suites locally or in CI.

@@ -97,6 +97,7 @@ Deliver the first production-ready slice of the intelliSPEC platform: a cloud-na
 | 2.1 | Epic | Architecture package | System context, container, and component diagrams with traceable ADRs | TBD | Not Started | C4 diagrams versioned |
 | 2.2 | Epic | Marketplace definition | Module manifest, capability contracts, deployment lifecycle | TBD | Not Started | Manifest v1 published |
 | 2.3 | Epic | Version currency governance | Policy for latest-stable adoption, upgrade cadence, and tooling | TBD | Not Started | Policy ratified |
+| 2.4 | Epic | Micro-frontend & microservice blueprint | Define independent build/test/deploy boundaries, contracts, and shared shell strategy | TBD | Not Started | Architecture review signed |
 
 | WBS | Story | Shippable Output | Owner | Status | Leading Metric |
 | --- | --- | --- | --- | --- | --- |
@@ -106,6 +107,8 @@ Deliver the first production-ready slice of the intelliSPEC platform: a cloud-na
 | 2.2.2 | Capability contract templates | Templates for REST/GraphQL/events + test harness in repo | TBD | Not Started | Template used by sample module |
 | 2.3.1 | Version policy doc | Document detailing supported versions + upgrade SLAs | TBD | Not Started | Policy acknowledged |
 | 2.3.2 | Dev portal integration | Portal page surfacing architecture, manifest, and policy artifacts | TBD | Not Started | Portal page published |
+| 2.4.1 | Micro-frontend contract spec | Define shell/app contracts, routing, communication patterns, and deployment matrix | TBD | Not Started | Contracts published |
+| 2.4.2 | Microservice independence checklist | SLOs, data ownership, contract tests, and versioning strategy for each service | TBD | Not Started | Checklist approved |
 
 ### 3.0 Foundational Platform Delivery
 
@@ -151,12 +154,14 @@ Deliver the first production-ready slice of the intelliSPEC platform: a cloud-na
 
 | WBS | Story | Shippable Output | Owner | Status | Leading Metric |
 | --- | --- | --- | --- | --- | --- |
-| 5.1.1 | Component library scaffold | Storybook + design tokens + CI visual regression | TBD | Not Started | Visual tests stable |
+| 5.1.1 | Component library scaffold | Storybook + design tokens + CI visual regression | TBD | Not Started | Professional dual-theme layout (light/dark) with header toggle |
 | 5.1.2 | Accessibility & theming review | Accessibility report + theme packs published | TBD | Not Started | WCAG AA compliance |
+| 5.1.3 | Theme palette selector | Header toggle offering default palette (#002060, #0070C0, #54BAA0) + custom colour picker | TBD | Not Started | Theme picker available in Storybook + web shell |
 | 5.2.1 | Conversational flow slice | Auth → workspace selection → facility insights flow deployed | TBD | Not Started | NPS beta ≥8 |
 | 5.2.2 | Media annotation & offline sync | Video/image capture with offline queue + CRDT sync | TBD | Not Started | Sync conflicts resolved |
 | 5.3.1 | Mobile pipelines | Expo EAS builds + App Store/Play metadata ready | TBD | Not Started | TestFlight/Play beta live |
 | 5.3.2 | Windows/Tauri packaging | Desktop installer + auto-update + MDM profile | TBD | Not Started | Windows certification pass |
+| 5.3.3 | Shared UI & domain layer | Universal React component library + state shared across Next.js & Expo | TBD | Not Started | Web & mobile apps consuming same package |
 
 ### 6.0 Marketplace Foundation
 
