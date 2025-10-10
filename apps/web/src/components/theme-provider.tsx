@@ -5,12 +5,16 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
 } from "react";
 
-const STORAGE_KEY_MODE = "intellispec.theme.mode";
-const STORAGE_KEY_COLOR = "intellispec.theme.color";
+import {
+  PREFERS_DARK_MEDIA_QUERY,
+  THEME_STORAGE_COLOR_KEY,
+  THEME_STORAGE_MODE_KEY,
+} from "@/lib/theme-constants";
 
 type ThemeMode = "light" | "dark";
 type ThemeColor =
@@ -41,19 +45,24 @@ export const useTheme = () => {
   return context;
 };
 
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 const loadMode = (): ThemeMode => {
   if (typeof window === "undefined") return "light";
+  const prefersDark = window.matchMedia(PREFERS_DARK_MEDIA_QUERY).matches;
   try {
-    const stored = localStorage.getItem(STORAGE_KEY_MODE);
+    const stored = localStorage.getItem(THEME_STORAGE_MODE_KEY);
     if (stored === "light" || stored === "dark") return stored;
+    if (stored === null) return prefersDark ? "dark" : "light";
   } catch {}
-  return "light";
+  return prefersDark ? "dark" : "light";
 };
 
 const loadColor = (): ThemeColor => {
   if (typeof window === "undefined") return "default";
   try {
-    const stored = localStorage.getItem(STORAGE_KEY_COLOR);
+    const stored = localStorage.getItem(THEME_STORAGE_COLOR_KEY);
     if (stored) return stored as ThemeColor;
   } catch {}
   return "default";
@@ -62,14 +71,21 @@ const loadColor = (): ThemeColor => {
 const saveMode = (mode: ThemeMode) => {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEY_MODE, mode);
+    localStorage.setItem(THEME_STORAGE_MODE_KEY, mode);
   } catch {}
 };
 
 const saveColor = (color: ThemeColor) => {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEY_COLOR, color);
+    localStorage.setItem(THEME_STORAGE_COLOR_KEY, color);
+  } catch {}
+};
+
+const removeSavedMode = () => {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(THEME_STORAGE_MODE_KEY);
   } catch {}
 };
 
@@ -78,20 +94,36 @@ type ThemeProviderProps = {
 };
 
 export const ThemeProvider = ({ children }: ThemeProviderProps) => {
-  const [mode, setModeState] = useState<ThemeMode>("light");
-  const [color, setColorState] = useState<ThemeColor>("default");
-  const [mounted, setMounted] = useState(false);
+  const [mode, setModeState] = useState<ThemeMode>(() =>
+    typeof window === "undefined" ? "light" : loadMode()
+  );
+  const [color, setColorState] = useState<ThemeColor>(() =>
+    typeof window === "undefined" ? "default" : loadColor()
+  );
+  const [modePersisted, setModePersisted] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return localStorage.getItem(THEME_STORAGE_MODE_KEY) !== null;
+    } catch {
+      return false;
+    }
+  });
 
-  useEffect(() => {
-    const loadedMode = loadMode();
-    const loadedColor = loadColor();
-    setModeState(loadedMode);
-    setColorState(loadedColor);
-    setMounted(true);
+  useIsomorphicLayoutEffect(() => {
+    setModeState(loadMode());
+    setColorState(loadColor());
+    setModePersisted(() => {
+      if (typeof window === "undefined") return false;
+      try {
+        return localStorage.getItem(THEME_STORAGE_MODE_KEY) !== null;
+      } catch {
+        return false;
+      }
+    });
   }, []);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (typeof document === "undefined") return;
 
     const root = document.documentElement;
 
@@ -105,11 +137,52 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
     // Apply theme color attribute
     root.setAttribute("data-theme", color);
 
-    saveMode(mode);
+    if (modePersisted) {
+      saveMode(mode);
+    } else {
+      removeSavedMode();
+    }
     saveColor(color);
-  }, [mode, color, mounted]);
+  }, [mode, color, modePersisted]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const media = window.matchMedia(PREFERS_DARK_MEDIA_QUERY);
+    const handleMediaChange = (event: MediaQueryListEvent) => {
+      if (!modePersisted) {
+        setModeState(event.matches ? "dark" : "light");
+      }
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === THEME_STORAGE_MODE_KEY) {
+        if (event.newValue === "light" || event.newValue === "dark") {
+          setModePersisted(true);
+          setModeState(event.newValue);
+        } else if (event.newValue === null) {
+          setModePersisted(false);
+          setModeState(loadMode());
+        }
+      }
+      if (event.key === THEME_STORAGE_COLOR_KEY) {
+        if (event.newValue) {
+          setColorState(event.newValue as ThemeColor);
+        }
+      }
+    };
+
+    media.addEventListener("change", handleMediaChange);
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      media.removeEventListener("change", handleMediaChange);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [modePersisted]);
 
   const setMode = useCallback((newMode: ThemeMode) => {
+    setModePersisted(true);
     setModeState(newMode);
   }, []);
 
@@ -118,6 +191,7 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   }, []);
 
   const toggleMode = useCallback(() => {
+    setModePersisted(true);
     setModeState((prev) => (prev === "light" ? "dark" : "light"));
   }, []);
 
@@ -131,10 +205,6 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
     }),
     [mode, color, setMode, setColor, toggleMode]
   );
-
-  if (!mounted) {
-    return null;
-  }
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
