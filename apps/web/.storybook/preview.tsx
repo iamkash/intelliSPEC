@@ -17,7 +17,7 @@ const preview: Preview = {
   },
   decorators: [
     (Story) => (
-      <ThemeProvider initialMode="light">
+      <ThemeProvider initialMode="light" initialColor="default">
         <div className="min-h-screen w-full bg-background p-6 text-foreground">
           <div className="max-w-3xl">
             <Story />

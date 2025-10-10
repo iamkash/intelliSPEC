@@ -17,15 +17,24 @@ import {
 } from "@/lib/theme-constants";
 
 type ThemeMode = "light" | "dark";
-type ThemeColor =
-  | "default"
-  | "red"
-  | "rose"
-  | "orange"
-  | "green"
-  | "blue"
-  | "yellow"
-  | "violet";
+
+const THEME_COLOR_VALUES = [
+  "default",
+  "cobalt",
+  "aqua",
+  "red",
+  "rose",
+  "orange",
+  "green",
+  "blue",
+  "yellow",
+  "violet",
+] as const;
+
+export type ThemeColor = (typeof THEME_COLOR_VALUES)[number];
+
+const isThemeColor = (value: string | null): value is ThemeColor =>
+  value !== null && THEME_COLOR_VALUES.includes(value as ThemeColor);
 
 type ThemeContextValue = {
   mode: ThemeMode;
@@ -63,7 +72,7 @@ const loadColor = (fallback?: ThemeColor): ThemeColor => {
   if (typeof window === "undefined") return fallback ?? "default";
   try {
     const stored = localStorage.getItem(THEME_STORAGE_COLOR_KEY);
-    if (stored) return stored as ThemeColor;
+    if (isThemeColor(stored)) return stored;
   } catch {}
   return fallback ?? "default";
 };
@@ -172,8 +181,8 @@ export const ThemeProvider = ({
         }
       }
       if (event.key === THEME_STORAGE_COLOR_KEY) {
-        if (event.newValue) {
-          setColorState(event.newValue as ThemeColor);
+        if (isThemeColor(event.newValue)) {
+          setColorState(event.newValue);
         } else if (event.newValue === null) {
           setColorState(loadColor(initialColor));
         }

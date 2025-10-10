@@ -12,18 +12,25 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useTheme } from "@/components/theme-provider";
-import { cn } from "@/lib/utils";
+import { useTheme, type ThemeColor } from "@/components/theme-provider";
 
-const THEME_COLORS = [
-  { value: "default", label: "Default", color: "bg-zinc-900 dark:bg-zinc-50" },
-  { value: "red", label: "Red", color: "bg-red-600" },
-  { value: "rose", label: "Rose", color: "bg-rose-600" },
-  { value: "orange", label: "Orange", color: "bg-orange-600" },
-  { value: "green", label: "Green", color: "bg-green-600" },
-  { value: "blue", label: "Blue", color: "bg-blue-600" },
-  { value: "yellow", label: "Yellow", color: "bg-yellow-600" },
-  { value: "violet", label: "Violet", color: "bg-violet-600" },
+type ThemeSwatch = {
+  value: ThemeColor;
+  label: string;
+  swatch: string;
+};
+
+const THEME_COLORS: readonly ThemeSwatch[] = [
+  { value: "default", label: "Navy (Default)", swatch: "#002060" },
+  { value: "cobalt", label: "Cobalt", swatch: "#0070C0" },
+  { value: "aqua", label: "Aqua", swatch: "#54BAA0" },
+  { value: "red", label: "Red", swatch: "#dc2626" },
+  { value: "rose", label: "Rose", swatch: "#e11d48" },
+  { value: "orange", label: "Orange", swatch: "#ea580c" },
+  { value: "green", label: "Green", swatch: "#16a34a" },
+  { value: "blue", label: "Azure", swatch: "#2563eb" },
+  { value: "yellow", label: "Amber", swatch: "#f59e0b" },
+  { value: "violet", label: "Violet", swatch: "#7c3aed" },
 ] as const;
 
 export const ThemeToggle = () => {
@@ -60,7 +67,7 @@ export const ThemeToggle = () => {
           <span className="sr-only">Toggle theme</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuLabel className="flex items-center gap-2 text-xs">
           <Palette className="h-3.5 w-3.5" />
           Theme
@@ -97,7 +104,10 @@ export const ThemeToggle = () => {
             onClick={() => setColor(theme.value)}
             className="cursor-pointer"
           >
-            <div className={cn("mr-2 h-4 w-4 rounded-full", theme.color)} />
+            <div
+              className="mr-2 h-4 w-4 rounded-full border border-border"
+              style={{ backgroundColor: theme.swatch }}
+            />
             <span>{theme.label}</span>
             {color === theme.value && <Check className="ml-auto h-4 w-4" />}
           </DropdownMenuItem>
