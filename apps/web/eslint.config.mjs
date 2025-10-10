@@ -16,6 +16,8 @@ const eslintConfig = [
       "node_modules/**",
       ".next/**",
       "out/**",
+      "storybook-static/**",
+      "__visual__/**",
       "build/**",
       "next-env.d.ts",
     ],

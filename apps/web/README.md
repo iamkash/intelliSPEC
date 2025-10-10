@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# intelliSPEC Web Shell
 
-## Getting Started
+This package hosts the Next.js web shell and shared-component workbench for the intelliSPEC platform. It ships with a Storybook-driven design system and visual-regression harness so UI changes stay deterministic across releases.
 
-First, run the development server:
+## Prerequisites
+
+- Node.js 20 LTS
+- pnpm ≥ 8
+
+Install workspace dependencies from the repository root:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local Development
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm dev:web
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The app runs at <http://localhost:3000>. Update files under `src/` and Next.js will hot reload automatically.
 
-## Learn More
+## Storybook Workflow
 
-To learn more about Next.js, take a look at the following resources:
+| Command | Purpose |
+| ------- | ------- |
+| `pnpm storybook:web` | Launch interactive Storybook at <http://127.0.0.1:6006>. All stories are wrapped in the shared `ThemeProvider` and Tailwind globals, so they render exactly as the app does. |
+| `pnpm build:storybook:web` | Produce the static bundle in `apps/web/storybook-static/` (useful for publishing or debugging without the dev server). |
+| `pnpm test:storybook:web` | Run the headless Storybook Test Runner, compare rendered stories against the baseline screenshots in `apps/web/__visual__/baseline`, and fail on pixel diffs. |
+| `pnpm test:storybook:update:web` | Same as above but refreshes the visual baselines; use this after intentionally changing UI output. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Visual Snapshots
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Baseline images live in `apps/web/__visual__/baseline/`.
+- When diffs occur, `apps/web/__visual__/diff/` is populated with:
+  - `*.diff.png` — highlighted pixel differences.
+  - `*.new.png` — the newly rendered screenshot.
+- The `diff/` directory is git-ignored. Review the artifacts locally, accept changes via `pnpm test:storybook:update:web`, and commit the updated baselines.
 
-## Deploy on Vercel
+### Authoring Stories
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Stories reside alongside components (e.g., `src/components/ui/button.stories.tsx`). Follow the existing patterns:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```tsx
+import type { Meta, StoryObj } from "@storybook/react";
+
+import { Button } from "./button";
+
+const meta: Meta<typeof Button> = {
+  title: "Components/Button",
+  component: Button,
+  args: { children: "Click me" },
+};
+
+export default meta;
+type Story = StoryObj<typeof Button>;
+export const Primary: Story = {};
+```
+
+## Linting
+
+```bash
+pnpm lint:web
+```
+
+ESLint is configured via `apps/web/eslint.config.mjs` and ignores generated Storybook assets and visual snapshots.
+
+## CI Expectations
+
+The intelliSPEC pipeline runs (at minimum):
+
+1. `pnpm lint:web`
+2. `pnpm test:storybook:web`
+
+Add any relevant baselines whenever you change component visuals so the regression gate stays green.

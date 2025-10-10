@@ -9,6 +9,8 @@ node_modules/
 # Production
 /build
 /dist
+storybook-static
+apps/web/storybook-static
 
 # Misc
 .DS_Store
@@ -24,6 +26,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+apps/web/__visual__/diff/
 
 # Editor directories and files
 .vscode/*
