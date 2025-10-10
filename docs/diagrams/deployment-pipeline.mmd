@@ -1,0 +1,13 @@
+flowchart LR
+  Dev[Developer Commit] --> PR[Pull Request / Code Review]
+  PR --> CI[GitHub Actions CI]
+  CI -->|Build & Test| Artifact[Container Images / SBOM]
+  Artifact --> Registry[Container Registry]
+  CI -->|Security Gates| SecScan[Security & License Scans]
+  SecScan --> Registry
+  Registry --> ArgoCD[Argo CD GitOps Controller]
+  ArgoCD -->|Sync| Clusters["Kubernetes Clusters (per region)"]
+  Clusters --> Telemetry[OpenTelemetry Exporters]
+  Telemetry --> Observability["Prometheus / Loki / Grafana"]
+  Clusters --> FinOps[OpenCost Metrics]
+  FinOps --> Finance[Billing & Reporting]

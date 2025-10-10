@@ -1,0 +1,46 @@
+flowchart TD
+  subgraph Command["Command Center & Supervision"]
+    CommandCenter["Real-time Command Center<br/>(AI anomaly detection & crew status)"]
+    ProgressUpdate["Offline Progress Updates<br/>(Permit validation & hazard prompts)"]
+    VarianceReports["Variance Reports<br/>(GPT-5 recommended actions)"]
+  end
+
+  subgraph Safety["Safety & Permits"]
+    PermitValidation["Permit Validation<br/>(Isolations & competencies)"]
+    IncidentLogging["Incident Logging<br/>(Agentic root cause triage)"]
+    SafetyAlerts["Safety Alerts<br/>(Real-time hazard notifications)"]
+  end
+
+  subgraph Operations["Operations & Logistics"]
+    KPIMonitoring["KPI Monitoring<br/>(SLOs, cost, productivity, risk)"]
+    CostAnalysis["Live Cost Analysis<br/>(Spend vs baseline variance alerts)"]
+    Logistics["Logistics Management<br/>(Materials, rentals, crew optimization)"]
+  end
+
+  subgraph Compliance["Compliance & Partners"]
+    EvidenceCollection["Evidence Collection<br/>(Audit trail & documentation)"]
+    PartnerIntegration["Partner Integration<br/>(OEM, contractor coordination)"]
+    Reporting["Compliance Reporting<br/>(Regulatory & audit readiness)"]
+  end
+
+  CommandCenter --> ProgressUpdate
+  ProgressUpdate --> VarianceReports
+  VarianceReports --> PermitValidation
+  PermitValidation --> IncidentLogging
+  IncidentLogging --> SafetyAlerts
+  SafetyAlerts --> KPIMonitoring
+  KPIMonitoring --> CostAnalysis
+  CostAnalysis --> Logistics
+  Logistics --> EvidenceCollection
+  EvidenceCollection --> PartnerIntegration
+  PartnerIntegration --> Reporting
+
+  classDef command fill:#e8eaf6
+  classDef safety fill:#ffebee
+  classDef operations fill:#e0f2f1
+  classDef compliance fill:#fff8e1
+
+  class CommandCenter,ProgressUpdate,VarianceReports command
+  class PermitValidation,IncidentLogging,SafetyAlerts safety
+  class KPIMonitoring,CostAnalysis,Logistics operations
+  class EvidenceCollection,PartnerIntegration,Reporting compliance

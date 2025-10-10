@@ -1,0 +1,46 @@
+classDiagram
+  class TemplatePack {
+    UUID template_pack_id
+    UUID? tenant_id
+    string vertical
+    string version
+    JSON metadata
+    bool is_global
+    datetime created_at
+  }
+
+  class Template {
+    UUID template_id
+    UUID template_pack_id
+    string name
+    string locale
+    JSON spec
+    string[] regulation_refs
+    bool is_active
+    datetime created_at
+  }
+
+  class TemplateAssignment {
+    UUID assignment_id
+    UUID tenant_id
+    UUID template_id
+    string asset_category
+    UUID? asset_id
+    JSON schedule
+    datetime created_at
+  }
+
+  class Tenant {
+    UUID tenant_id
+    string slug
+    string name
+    string plan
+    string region
+    bool dedicated
+  }
+
+  TemplatePack "1" <-- "many" Template : contains
+  Template "1" <-- "many" TemplateAssignment : assigned via
+  Tenant "1" <-- "many" TemplatePack : overrides
+  Tenant "1" <-- "many" TemplateAssignment : owns
+  Tenant "1" <-- "many" Template : effective templates

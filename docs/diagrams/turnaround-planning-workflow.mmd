@@ -1,0 +1,46 @@
+flowchart TD
+  subgraph Import["Scope Import & Analysis"]
+    DataIngestion["Cross-Module Data Ingestion<br/>(Inspections, NDT, Integrity)"]
+    Dedupe["GPT-5 Deduplication Agent<br/>(Scope consolidation)"]
+    Validation["Scope Validation<br/>(Completeness & accuracy checks)"]
+  end
+
+  subgraph Planning["Planning & Optimization"]
+    ScenarioEngine["Scenario Engine<br/>(Cost/schedule/resource impact analysis)"]
+    BaselineGen["Auto-Generate Baseline<br/>(Critical path & risk commentary)"]
+    Approval["Batch Scope Changes<br/>(Audit trail & version history)"]
+  end
+
+  subgraph Integration["Engineering & Safety Integration"]
+    DigitalTwin["Digital Twin Integration<br/>(3D layouts for scaffold/crane planning)"]
+    SafetyReview["Safety & Permit Validation<br/>(Hazard controls & PPE requirements)"]
+    ResourceOpt["Resource Optimization<br/>(Crew, materials, equipment scheduling)"]
+  end
+
+  subgraph Monitoring["Cost Control & Monitoring"]
+    Forecasting["Real-time What-if Forecasts<br/>(Variance alerts & FinOps integration)"]
+    KPI["KPI Monitoring<br/>(SLOs, cost, productivity, risk)"]
+    Reporting["Executive Reporting<br/>(AI insights & recommendations)"]
+  end
+
+  DataIngestion --> Dedupe
+  Dedupe --> Validation
+  Validation --> ScenarioEngine
+  ScenarioEngine --> BaselineGen
+  BaselineGen --> Approval
+  Approval --> DigitalTwin
+  DigitalTwin --> SafetyReview
+  SafetyReview --> ResourceOpt
+  ResourceOpt --> Forecasting
+  Forecasting --> KPI
+  KPI --> Reporting
+
+  classDef import fill:#fff3e0
+  classDef planning fill:#e3f2fd
+  classDef integration fill:#f1f8e9
+  classDef monitoring fill:#fce4ec
+
+  class DataIngestion,Dedupe,Validation import
+  class ScenarioEngine,BaselineGen,Approval planning
+  class DigitalTwin,SafetyReview,ResourceOpt integration
+  class Forecasting,KPI,Reporting monitoring

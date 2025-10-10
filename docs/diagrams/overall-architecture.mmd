@@ -1,0 +1,97 @@
+graph TD
+  subgraph Clients
+    Web["Web MFEs (React + Module Federation)"]
+    Mobile["Mobile App (React Native + WatermelonDB)"]
+    PartnerPortal[Partner / OEM Portals]
+  end
+
+  subgraph Edge
+    EdgeSync["Edge Sync Service (Temporal Workers + CRDT)"]
+    CV["On-device Models (Whisper.cpp, YOLO)"]
+  end
+
+  subgraph Platform["Gateway & Control Plane"]
+    Gateway["API Gateway (Envoy + mTLS)"]
+    TenantCore["Tenant Core (Provisioning, Licensing, Billing)"]
+    TemplateSvc["Template Pack Registry"]
+    Identity["Identity (Keycloak + Device Posture)"]
+  end
+
+  subgraph Domain["Domain Microservices"]
+    Inspections[Inspections]
+    NDT[NDT]
+    Integrity[Mechanical Integrity]
+    TurnPlan[Turnaround Planning]
+    TurnExec[Turnaround Execution]
+    Safety[Safety & Permits]
+    Compliance[Compliance Hub]
+    Assets[Asset & Inventory Tracking]
+  end
+
+  subgraph AI["Agentic & Analytics"]
+    RAG[RAG Orchestrator]
+    GPT5[(GPT-5 Frontier Model)]
+    Summaries["AI Summaries & Translation"]
+    Simulation["Simulation & Scenario Engine"]
+    Analytics["Analytics Platform (ClickHouse, Grafana)"]
+  end
+
+  subgraph Data["Data Plane"]
+    Postgres[("Postgres + pgvector + RLS")]
+    MinIO[("MinIO / Object Storage")]
+    ClickHouse[(ClickHouse)]
+    OpenSearch[(OpenSearch)]
+    Mongo[("Metadata Store")]
+    Neo4j[("Neo4j Asset Graph")]
+    Redis[("Redis Cache")]
+  end
+
+  subgraph Operations["Observability, CI/CD & FinOps"]
+    OTel["OpenTelemetry Collectors"]
+    Prom["Prometheus / Loki"]
+    OpenCost[OpenCost]
+    CI["CI/CD (GitHub Actions)"]
+  end
+
+  Web --> Gateway
+  Mobile --> EdgeSync --> Gateway
+  PartnerPortal --> Gateway
+
+  Gateway --> TenantCore
+  Gateway --> Domain
+
+  TenantCore --> TemplateSvc
+  TenantCore --> Identity
+  TenantCore --> OpenCost
+
+  TemplateSvc --> Domain
+  Identity --> Domain
+
+  Domain --> RAG
+  Domain --> Analytics
+  Domain --> Data
+  Domain --> OpenCost
+  Domain --> OTel
+
+  RAG --> GPT5
+  RAG --> Data
+  Summaries --> Inspections
+  Simulation --> Analytics
+
+  EdgeSync --> Data
+  CV --> EdgeSync
+
+  Analytics --> Domain
+  Analytics --> OpenCost
+
+  OTel --> Prom
+  CI --> Gateway
+  CI --> Domain
+
+  Postgres -.-> TenantCore
+  Mongo -.-> TemplateSvc
+  MinIO -.-> Domain
+  ClickHouse -.-> Analytics
+  OpenSearch -.-> RAG
+  Neo4j -.-> Domain
+  Redis -.-> EdgeSync

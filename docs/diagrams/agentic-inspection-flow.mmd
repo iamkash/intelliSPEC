@@ -1,0 +1,23 @@
+sequenceDiagram
+  participant Inspector
+  participant Mobile
+  participant EdgeSync
+  participant Gateway
+  participant Inspections
+  participant RAG
+  participant GPT5 as GPT-5
+  participant WorkMgmt as Work Management
+  participant Compliance
+
+  Inspector->>Mobile: Capture media & notes (offline)
+  Mobile->>Mobile: Run on-device CV/STT tagging
+  Mobile->>EdgeSync: Sync encrypted delta log
+  EdgeSync->>Gateway: Forward payload when connectivity restored
+  Gateway->>Inspections: Normalize & store inspection data
+  Inspections->>RAG: Request contextual recommendation
+  RAG->>GPT5: Prompt with tenant context + guardrails
+  GPT5-->>RAG: Recommended actions + rationale
+  RAG-->>Inspections: Guardrailed response with citations
+  Inspections->>WorkMgmt: Create/update work orders (if approved)
+  Inspections->>Compliance: Emit evidence & guardrail audit event
+  Compliance-->>Inspector: Approval / escalation notifications
