@@ -156,7 +156,7 @@ Deliver the first production-ready slice of the intelliSPEC platform: a cloud-na
 | --- | --- | --- | --- | --- | --- |
 | 5.1.1 | Component library scaffold | Storybook + design tokens + CI visual regression | Codex | In Progress (stories + visual regression pipeline ready) | Professional dual-theme layout (light/dark) with header toggle |
 | 5.1.2 | Accessibility & theming review | Accessibility report + theme packs published | TBD | Not Started | WCAG AA compliance |
-| 5.1.3 | Theme palette selector | Header toggle offering default palette (#002060, #0070C0, #54BAA0) + custom colour picker | Codex | In Progress | Theme picker available in Storybook + web shell |
+| 5.1.3 | Theme palette selector | Header toggle offering default palette (#002060, #0070C0, #54BAA0) + custom colour picker | Codex | Completed | Theme picker available in Storybook + web shell |
 | 5.2.1 | Conversational flow slice | Auth → workspace selection → facility insights flow deployed | TBD | Not Started | NPS beta ≥8 |
 | 5.2.2 | Media annotation & offline sync | Video/image capture with offline queue + CRDT sync | TBD | Not Started | Sync conflicts resolved |
 | 5.3.1 | Mobile pipelines | Expo EAS builds + App Store/Play metadata ready | TBD | Not Started | TestFlight/Play beta live |
