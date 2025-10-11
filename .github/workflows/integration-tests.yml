@@ -1,0 +1,68 @@
+name: Metadata Integration Tests
+
+on:
+  pull_request:
+    paths:
+      - "apps/metadata-registry-service/**"
+      - "packages/metadata-registry/**"
+      - "infra/terraform/**"
+      - "infra/charts/**"
+      - ".github/workflows/integration-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/metadata-registry-service/**"
+      - "packages/metadata-registry/**"
+      - "infra/terraform/**"
+      - "infra/charts/**"
+
+jobs:
+  metadata-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      docker:
+        image: docker:24.0.5-dind
+        options: >-
+          --privileged
+          --health-cmd="docker info"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DOCKER_HOST: tcp://localhost:2375
+      DOCKER_TLS_CERTDIR: ""
+      RUN_INTEGRATION_TESTS: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "pnpm"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run metadata integration tests
+        run: pnpm --filter @intellispec/metadata-registry-service test
+
+      - name: Terraform validation (optional)
+        env:
+          TF_VAR_kube_host: ${{ secrets.TF_VAR_KUBE_HOST }}
+          TF_VAR_kube_token: ${{ secrets.TF_VAR_KUBE_TOKEN }}
+          TF_VAR_kube_ca_cert: ${{ secrets.TF_VAR_KUBE_CA_CERT }}
+        run: |
+          if [[ -n "$TF_VAR_kube_host" && -n "$TF_VAR_kube_token" ]]; then
+            pnpm run test:deps
+          else
+            echo "Skipping terraform validation - kube credentials not provided"
+          fi

@@ -1,0 +1,51 @@
+name: Tenant Isolation
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "packages/metadata-registry/**"
+      - "packages/scim-audit/**"
+      - "packages/workflows/**"
+      - "apps/metadata-registry-service/**"
+      - "tools/keycloak/**"
+      - "docs/platform/tenant-isolation-tests.md"
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "packages/metadata-registry/**"
+      - "packages/scim-audit/**"
+      - "packages/workflows/**"
+      - "apps/metadata-registry-service/**"
+      - "tools/keycloak/**"
+      - "docs/platform/tenant-isolation-tests.md"
+  schedule:
+    - cron: "0 3 * * *"
+
+jobs:
+  isolation-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Install pnpm
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run metadata tenant isolation tests
+        run: pnpm --filter @intellispec/metadata-registry test --run tenant-isolation
+
+      - name: Run SCIM audit isolation tests
+        run: pnpm --filter @intellispec/scim-audit test --run isolation
+
+      - name: Run workflow tenant isolation tests
+        run: pnpm --filter @intellispec/workflows test --run isolation

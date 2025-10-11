@@ -1,0 +1,38 @@
+name: Security Lint
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "infra/keycloak/roles.yaml"
+      - "tools/keycloak/provision-realms.ts"
+      - "scripts/lint-rbac.mjs"
+      - "package.json"
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "infra/keycloak/roles.yaml"
+      - "tools/keycloak/provision-realms.ts"
+      - "scripts/lint-rbac.mjs"
+      - "package.json"
+
+jobs:
+  lint-rbac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run RBAC lint
+        run: pnpm lint:rbac

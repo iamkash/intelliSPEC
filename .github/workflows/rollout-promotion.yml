@@ -1,0 +1,56 @@
+name: Metadata Rollout Promotion
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment (staging/prod)"
+        required: true
+        default: "staging"
+      imageTag:
+        description: "Image tag/digest to promote"
+        required: true
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set kube context
+        uses: azure/setup-kubectl@v4
+        with:
+          version: "v1.29.2"
+      - name: Configure kube creds
+        run: |
+          echo "${KUBE_CONFIG}" | base64 --decode > $HOME/.kube/config
+        env:
+          KUBE_CONFIG: ${{ github.secrets.KUBE_CONFIG }}
+
+      - name: Apply Argo Rollout manifest
+        run: |
+          kubectl apply -f infra/argo/metadata-registry-rollout.yaml
+          kubectl apply -f infra/argo/metadata-worker-rollout.yaml
+
+      - name: Update rollout image
+        run: |
+          kubectl argo rollouts set image metadata-registry-rollout metadata-registry=${{ vars.REGISTRY_URL }}/metadata-registry-service:${{ github.event.inputs.imageTag }}
+          kubectl argo rollouts set image metadata-worker-rollout metadata-worker=${{ vars.REGISTRY_URL }}/metadata-worker:${{ github.event.inputs.imageTag }}
+
+      - name: Promote canary
+        run: |
+          kubectl argo rollouts promote metadata-registry-rollout --full
+          kubectl argo rollouts promote metadata-worker-rollout --full
+
+      - name: Monitor rollout
+        run: |
+          kubectl argo rollouts watch metadata-registry-rollout --timeout 10m
+          kubectl argo rollouts watch metadata-worker-rollout --timeout 10m
+
+      - name: Rollout status
+        run: |
+          kubectl argo rollouts status metadata-registry-rollout
+          kubectl argo rollouts status metadata-worker-rollout
+          kubectl argo rollouts get metadata-registry-rollout -o yaml
+          kubectl argo rollouts get metadata-worker-rollout -o yaml

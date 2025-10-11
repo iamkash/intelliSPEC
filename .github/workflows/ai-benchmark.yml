@@ -1,0 +1,91 @@
+name: AI Benchmark Metrics
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Install AI ingestion service (editable with model extras)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "apps/ai-ingestion-service[speech,vision,documents,vector]"
+
+      - name: Run benchmark metrics export
+        run: pnpm bench:metrics --suite ci
+
+      - name: Run model upgrade check
+        run: pnpm bench:model-check
+
+      - name: Upload benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-benchmark-artifacts
+          path: tools/output
+
+      - name: Open issue when models are overdue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'tools/output/model-upgrade-plan.json';
+            if (!fs.existsSync(path)) {
+              core.info('No upgrade plan found.');
+              return;
+            }
+            const plans = JSON.parse(fs.readFileSync(path, 'utf8'));
+            const overdue = plans.filter((plan) => plan.days_until_due <= 0);
+            if (overdue.length === 0) {
+              core.info('All models within SLA.');
+              return;
+            }
+            const title = `AI model upgrades required (${new Date().toISOString().slice(0, 10)})`;
+            const existing = await github.rest.search.issuesAndPullRequests({
+              q: `repo:${context.repo.owner}/${context.repo.repo} "${title}" in:title state:open`
+            });
+            if (existing.data.total_count > 0) {
+              core.info('Upgrade issue already open.');
+              return;
+            }
+            const body = [
+              'The following models require benchmark reruns or upgrades:',
+              '',
+              ...overdue.map((plan) => `- **${plan.model}** (last benchmark ${plan.last_benchmark}, next due ${plan.next_due})`),
+              '',
+              'See `tools/output/model-upgrade-plan.json` for full details.'
+            ].join('\n');
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body
+            });

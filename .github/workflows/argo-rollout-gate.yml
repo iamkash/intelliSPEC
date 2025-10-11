@@ -1,0 +1,29 @@
+name: Argo Rollout Gate
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "infra/argo/**"
+      - "docs/platform/argo-rollouts.md"
+
+jobs:
+  validate-rollouts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install kubectl tools
+        run: |
+          sudo curl -sSL https://github.com/argoproj/argo-rollouts/releases/download/v1.7.2/kubectl-argo-rollouts-linux-amd64 -o /usr/local/bin/kubectl-argo-rollouts
+          sudo chmod +x /usr/local/bin/kubectl-argo-rollouts
+
+      - name: Validate analysis templates
+        run: |
+          kubectl-argo-rollouts lint infra/argo/analysis-templates/metadata-registry-latency.yaml
+          kubectl-argo-rollouts lint infra/argo/analysis-templates/metadata-worker-throughput.yaml
+
+      - name: Validate rollouts syntax
+        run: |
+          kubectl-argo-rollouts lint infra/argo/metadata-registry-rollout.yaml
+          kubectl-argo-rollouts lint infra/argo/metadata-worker-rollout.yaml
