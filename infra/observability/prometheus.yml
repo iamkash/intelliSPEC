@@ -1,0 +1,80 @@
+# Prometheus Configuration for intelliSPEC Platform
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: "intellispec-dev"
+    environment: "development"
+
+# Alertmanager configuration (optional for dev)
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets: ['alertmanager:9093']
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus itself
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          service: "prometheus"
+
+  # Metadata Registry Service
+  - job_name: "metadata-registry-service"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["metadata-registry-service:5001"]
+        labels:
+          service: "metadata-registry"
+          tier: "backend"
+
+  # Temporal Server
+  - job_name: "temporal"
+    static_configs:
+      - targets: ["temporal:9090"]
+        labels:
+          service: "temporal"
+          tier: "orchestration"
+
+  # Milvus Vector Database
+  - job_name: "milvus"
+    static_configs:
+      - targets: ["milvus:9091"]
+        labels:
+          service: "milvus"
+          tier: "data"
+
+  # Kafka - JMX metrics require kafka-exporter or JMX exporter
+  # Commenting out until we add a proper Kafka exporter
+  # - job_name: "kafka"
+  #   static_configs:
+  #     - targets: ["kafka-exporter:9308"]  # Would need kafka-exporter service
+  #       labels:
+  #         service: "kafka"
+  #         tier: "messaging"
+
+  # PostgreSQL Exporter (if you add postgres-exporter)
+  # - job_name: 'postgres'
+  #   static_configs:
+  #     - targets: ['postgres-exporter:9187']
+  #       labels:
+  #         service: 'postgres'
+  #         tier: 'data'
+
+  # Redis Exporter (if you add redis-exporter)
+  # - job_name: 'redis'
+  #   static_configs:
+  #     - targets: ['redis-exporter:9121']
+  #       labels:
+  #         service: 'redis'
+  #         tier: 'cache'
+
+  # Node Exporter for host metrics + AI benchmark textfile collector
+  - job_name: "node"
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels:
+          service: "node-exporter"
+          tier: "infrastructure"

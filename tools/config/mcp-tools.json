@@ -1,0 +1,37 @@
+[
+  {
+    "name": "create_jira_ticket",
+    "description": "Creates a Jira ticket for detected anomalies or compliance issues. Use this when AI ingestion detects critical findings that require human follow-up.",
+    "endpoint": "https://jira-api.example.com/create",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer ${JIRA_API_TOKEN}"
+    },
+    "includeGuardrails": true
+  },
+  {
+    "name": "escalate_to_slack",
+    "description": "Sends urgent alerts to Slack channels when high-severity inspection issues are identified by AI ingestion workers.",
+    "endpoint": "https://hooks.slack.com/services/${SLACK_WEBHOOK_ID}",
+    "method": "POST",
+    "includeGuardrails": true
+  },
+  {
+    "name": "query_metadata_registry",
+    "description": "Queries the metadata registry for asset hierarchy, inspection history, or competitor system mappings.",
+    "endpoint": "http://metadata-registry-service:5001/api/v1/query",
+    "method": "POST",
+    "headers": {
+      "x-tenant-id": "${TENANT_ID}"
+    },
+    "includeGuardrails": false
+  },
+  {
+    "name": "trigger_workflow",
+    "description": "Triggers a Temporal workflow for batch processing, compliance report generation, or multi-stage ingestion pipelines.",
+    "endpoint": "http://temporal:7233/api/v1/namespaces/default/workflows",
+    "method": "POST",
+    "includeGuardrails": true
+  }
+]
+

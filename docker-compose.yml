@@ -1,0 +1,427 @@
+# intelliSPEC Platform - Development Environment
+# Prerequisites: Docker Desktop with Kubernetes enabled, pnpm ≥8, Node.js 20 LTS
+
+name: intellispec
+
+services:
+  # Core Data Layer
+  postgres:
+    image: postgres:16-alpine
+    container_name: intellispec-postgres
+    environment:
+      POSTGRES_USER: intellispec
+      POSTGRES_PASSWORD: dev_password_change_in_prod
+      POSTGRES_DB: intellispec
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U intellispec"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - intellispec
+
+  # Object Storage
+  minio:
+    image: minio/minio:latest
+    container_name: intellispec-minio
+    environment:
+      MINIO_ROOT_USER: intellispec
+      MINIO_ROOT_PASSWORD: dev_minio_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - intellispec
+
+  # Event Bus
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: intellispec-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+      - zookeeper_logs:/var/lib/zookeeper/log
+    networks:
+      - intellispec
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: intellispec-kafka
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    ports:
+      - "29092:29092"
+      - "9092:9092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "kafka-broker-api-versions",
+          "--bootstrap-server",
+          "localhost:9092",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - intellispec
+
+  # Temporal Server (Workflow Orchestration)
+  temporal:
+    image: temporalio/auto-setup:1.24.2
+    container_name: intellispec-temporal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DB=postgres12
+      - DB_PORT=5432
+      - POSTGRES_USER=intellispec
+      - POSTGRES_PWD=dev_password_change_in_prod
+      - POSTGRES_SEEDS=postgres
+      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development.yaml
+    ports:
+      - "7233:7233"
+    volumes:
+      - ./infra/temporal/dynamicconfig:/etc/temporal/config/dynamicconfig:ro
+    networks:
+      - intellispec
+
+  temporal-ui:
+    image: temporalio/ui:2.26.2
+    container_name: intellispec-temporal-ui
+    depends_on:
+      - temporal
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "8233:8080"
+    networks:
+      - intellispec
+
+  # Vector Database (for AI/ML embeddings)
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.12
+    container_name: intellispec-milvus-etcd
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: "1000"
+      ETCD_QUOTA_BACKEND_BYTES: "4294967296"
+      ETCD_SNAPSHOT_COUNT: "50000"
+    volumes:
+      - etcd_data:/etcd
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - intellispec
+
+  minio-milvus:
+    image: minio/minio:latest
+    container_name: intellispec-milvus-minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_milvus_data:/minio_data
+    command: minio server /minio_data --console-address ":9002"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - intellispec
+
+  milvus:
+    image: milvusdb/milvus:v2.4.0
+    container_name: intellispec-milvus
+    depends_on:
+      - etcd
+      - minio-milvus
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio-milvus:9000
+      MINIO_ACCESS_KEY_ID: minioadmin
+      MINIO_SECRET_ACCESS_KEY: minioadmin
+    volumes:
+      - milvus_data:/var/lib/milvus
+    command: ["milvus", "run", "standalone"]
+    ports:
+      - "19530:19530"
+      - "9091:9091"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+    networks:
+      - intellispec
+
+  # Identity & Access Management
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: intellispec-keycloak
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/intellispec
+      KC_DB_USERNAME: intellispec
+      KC_DB_PASSWORD: dev_password_change_in_prod
+      KC_DB_SCHEMA: public
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    command: start-dev
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/localhost/8080 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - intellispec
+
+  # Redis (for caching and session management)
+  redis:
+    image: redis:7-alpine
+    container_name: intellispec-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - intellispec
+
+  # Metadata Registry Service
+  metadata-registry-service:
+    build:
+      context: .
+      dockerfile: apps/metadata-registry-service/Dockerfile
+    container_name: intellispec-metadata-registry
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 5001
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://intellispec:dev_password_change_in_prod@postgres:5432/intellispec
+      METADATA_REPOSITORY_DRIVER: postgres
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_CLIENT_ID: metadata-registry-service
+      REDIS_URL: redis://redis:6379
+      LOG_LEVEL: debug
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./apps/metadata-registry-service/src:/app/src:ro
+    networks:
+      - intellispec
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    profiles:
+      - full
+
+  # Metadata Worker (Temporal Worker)
+  metadata-worker:
+    build:
+      context: .
+      dockerfile: apps/metadata-worker/Dockerfile
+    container_name: intellispec-metadata-worker
+    depends_on:
+      - temporal
+      - kafka
+      - metadata-registry-service
+    environment:
+      NODE_ENV: development
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: default
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_CLIENT_ID: metadata-worker
+      METADATA_SERVICE_URL: http://metadata-registry-service:5001
+      LOG_LEVEL: debug
+    volumes:
+      - ./apps/metadata-worker/src:/app/src:ro
+    networks:
+      - intellispec
+    profiles:
+      - full
+
+  # SCIM Audit Worker
+  scim-audit-worker:
+    build:
+      context: .
+      dockerfile: apps/scim-audit-worker/Dockerfile
+    container_name: intellispec-scim-audit-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://intellispec:dev_password_change_in_prod@postgres:5432/intellispec
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_CLIENT_ID: scim-audit-worker
+      KAFKA_GROUP_ID: scim-audit-group
+      KAFKA_TOPIC: scim.audit.events
+      LOG_LEVEL: debug
+    networks:
+      - intellispec
+    profiles:
+      - full
+
+  # Observability - Prometheus
+  prometheus:
+    image: prom/prometheus:v2.50.1
+    container_name: intellispec-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+    networks:
+      - intellispec
+
+  # Observability - Grafana
+  grafana:
+    image: grafana/grafana:10.3.3
+    container_name: intellispec-grafana
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_INSTALL_PLUGINS: grafana-clock-panel
+      GF_SERVER_ROOT_URL: http://localhost:3001
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/json/intellispec-overview.json
+      GF_USERS_DEFAULT_THEME: dark
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    networks:
+      - intellispec
+
+  # Observability - Node Exporter (with textfile collector for AI benchmarks)
+  node-exporter:
+    image: prom/node-exporter:v1.7.0
+    container_name: intellispec-node-exporter
+    command:
+      - "--path.rootfs=/host"
+      - "--collector.textfile.directory=/textfile_collector"
+    ports:
+      - "9100:9100"
+    volumes:
+      - /:/host:ro,rslave
+      - ./tools/output:/textfile_collector:ro
+    networks:
+      - intellispec
+
+  # Analytics - Metabase
+  metabase:
+    image: metabase/metabase:v0.48.6
+    container_name: intellispec-metabase
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase
+      MB_DB_PORT: 5432
+      MB_DB_USER: intellispec
+      MB_DB_PASS: dev_password_change_in_prod
+      MB_DB_HOST: postgres
+    ports:
+      - "3002:3000"
+    volumes:
+      - ./tools/output:/data:ro
+    networks:
+      - intellispec
+
+volumes:
+  postgres_data:
+  minio_data:
+  minio_milvus_data:
+  zookeeper_data:
+  zookeeper_logs:
+  kafka_data:
+  etcd_data:
+  milvus_data:
+  keycloak_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+  metabase_data:
+
+networks:
+  intellispec:
+    driver: bridge
+    name: intellispec-network

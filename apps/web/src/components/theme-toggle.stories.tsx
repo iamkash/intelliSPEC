@@ -9,7 +9,7 @@ const meta: Meta<typeof ThemeToggle> = {
   component: ThemeToggle,
   decorators: [
     (Story) => (
-      <ThemeProvider initialMode="light" initialColor="default">
+      <ThemeProvider initialMode="light">
         <div className="flex min-h-[200px] items-center justify-center rounded-lg border bg-card p-6">
           <Story />
         </div>
