@@ -1,0 +1,6 @@
+{
+  "realm": "intellispec-prod",
+  "endpoint": "https://hris.prod.intellispec.com/scim",
+  "token": "${SCIM_BEARER_TOKEN}",
+  "syncIntervalMinutes": 5
+}

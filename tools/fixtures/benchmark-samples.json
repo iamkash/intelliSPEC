@@ -1,0 +1,19 @@
+[
+  {
+    "request": {
+      "request_id": "bench-1",
+      "tenant_id": "tenant-a",
+      "asset_id": "asset-1",
+      "modality": "speech",
+      "capture_timestamp": "2024-01-01T00:00:00Z",
+      "source_uri": "file:///tmp/demo.wav",
+      "payload": "68656c6c6f",
+      "metadata": { "content_type": "audio/wav" },
+      "labels": { "facility": "west" },
+      "language": "en"
+    },
+    "expected": {
+      "min_confidence": "0.2"
+    }
+  }
+]

@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: metadata-registry-latency
+spec:
+  args:
+    - name: service
+      value: metadata-registry
+    - name: namespace
+      value: platform
+  metrics:
+    - name: http-latency-p95
+      interval: 1m
+      successCondition: asFloat(result) < 0.3
+      failureLimit: 3
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{service="{{args.service}}", namespace="{{args.namespace}}", route="/metadata/nodes"}[5m])) by (le))
+    - name: error-rate
+      interval: 1m
+      successCondition: asFloat(result) < 0.01
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            sum(rate(http_requests_total{service="{{args.service}}", namespace="{{args.namespace}}", status!~"2.."}[5m]))
+            /
+            sum(rate(http_requests_total{service="{{args.service}}", namespace="{{args.namespace}}"}[5m]))

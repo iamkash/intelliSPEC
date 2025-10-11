@@ -1,0 +1,136 @@
+{
+  "realm": "intellispec",
+  "enabled": true,
+  "displayName": "intelliSPEC Platform",
+  "loginTheme": "keycloak",
+  "eventsEnabled": true,
+  "eventsListeners": [
+    "jboss-logging"
+  ],
+  "eventsExpiration": 86400,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "en",
+    "es",
+    "fr",
+    "pt",
+    "ar"
+  ],
+  "defaultLocale": "en",
+  "clients": [
+    {
+      "clientId": "intellispec-web",
+      "redirectUris": [
+        "https://app.intellispec.local/*"
+      ],
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "roles"
+      ],
+      "optionalClientScopes": [
+        "offline_access"
+      ]
+    },
+    {
+      "clientId": "intellispec-api",
+      "publicClient": false,
+      "redirectUris": [],
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": true,
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "roles"
+      ]
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "PlatformAdmin",
+        "description": "Manage platform-wide settings, tenants, and marketplaces."
+      },
+      {
+        "name": "TenantAdmin",
+        "description": "Configure tenant-level settings and manage users."
+      },
+      {
+        "name": "Inspector",
+        "description": "Execute inspections, capture multimodal data, submit reports."
+      },
+      {
+        "name": "ReliabilityEngineer",
+        "description": "Analyze inspection data, manage recommendations, integrate with external systems."
+      },
+      {
+        "name": "Viewer",
+        "description": "Read-only access to dashboards and reports."
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "tenant-default",
+      "attributes": {
+        "tenantId": [
+          "${tenantId}"
+        ]
+      }
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "browser",
+      "description": "Browser flow with conditional MFA",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "requirement": "ALTERNATIVE",
+          "priority": 0,
+          "authenticatorFlow": false
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "requirement": "ALTERNATIVE",
+          "priority": 1,
+          "authenticatorFlow": false
+        },
+        {
+          "authenticator": "browser-forms",
+          "requirement": "ALTERNATIVE",
+          "priority": 2,
+          "authenticatorFlow": false
+        },
+        {
+          "authenticator": "conditional-user-role-mfa",
+          "requirement": "CONDITIONAL",
+          "priority": 3,
+          "authenticatorFlow": false,
+          "config": {
+            "roles": "PlatformAdmin,TenantAdmin"
+          }
+        }
+      ]
+    }
+  ],
+  "smtpServer": {
+    "from": "no-reply@intellispec.local",
+    "fromDisplayName": "intelliSPEC Identity",
+    "replyTo": "support@intellispec.local",
+    "host": "smtp.intellispec.local",
+    "port": "587",
+    "auth": "true",
+    "starttls": "true"
+  }
+}

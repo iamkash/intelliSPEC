@@ -1,0 +1,53 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/intellispec/metadata-worker
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+taskQueue: metadata-ingestion
+
+env: []
+envFrom: []
+
+resources: {}
+
+rolloutStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1
+    maxSurge: 1
+
+metrics:
+  enabled: true
+  port: 9464
+  path: /metrics
+  podMonitor:
+    enabled: true
+    interval: 30s
+    namespace: ""
+    additionalLabels: {}
+
+podAnnotations: {}
+
+livenessProbe:
+  enabled: true
+  path: /healthz
+  initialDelaySeconds: 20
+  periodSeconds: 10
+  port: 9464
+
+readinessProbe:
+  enabled: true
+  path: /healthz
+  initialDelaySeconds: 10
+  periodSeconds: 5
+  port: 9464
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}

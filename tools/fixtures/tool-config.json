@@ -1,0 +1,12 @@
+[
+  {
+    "name": "create_ticket",
+    "description": "Escalate guardrail violations to the incident management webhook",
+    "endpoint": "https://example.com/hooks/incidents",
+    "method": "POST",
+    "headers": {
+      "x-api-key": "replace-me"
+    },
+    "includeGuardrails": true
+  }
+]

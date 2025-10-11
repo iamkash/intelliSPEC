@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "target": "ES2020",
+    "moduleResolution": "node",
+    "declaration": true,
+    "sourceMap": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "esModuleInterop": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "@intellispec/metadata-registry": [
+        "../../packages/metadata-registry/src/index.ts"
+      ],
+      "@intellispec/metadata-registry/*": [
+        "../../packages/metadata-registry/src/*"
+      ]
+    }
+  },
+  "include": ["src/**/*"],
+  "references": [{ "path": "../../packages/metadata-registry/tsconfig.json" }]
+}

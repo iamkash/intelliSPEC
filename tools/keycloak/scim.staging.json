@@ -1,0 +1,6 @@
+{
+  "realm": "intellispec-staging",
+  "endpoint": "https://hris.staging.intellispec.local/scim",
+  "token": "${SCIM_BEARER_TOKEN}",
+  "syncIntervalMinutes": 15
+}

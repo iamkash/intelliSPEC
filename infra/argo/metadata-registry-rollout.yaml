@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: metadata-registry-rollout
+  namespace: platform
+spec:
+  replicas: 3
+  strategy:
+    canary:
+      canaryService: metadata-registry-canary
+      stableService: metadata-registry
+      steps:
+        - setWeight: 20
+        - pause: { duration: 60 }
+        - setWeight: 50
+        - pause: { duration: 120 }
+        - setWeight: 100
+      analysis:
+        templates:
+          - templateName: metadata-registry-latency
+        startingStep: 1
+        args:
+          - name: service
+            value: metadata-registry
+          - name: namespace
+            value: platform
+      trafficRouting:
+        istio:
+          virtualService:
+            name: metadata-registry-vs
+            routes:
+              - metadata-registry-route
+  selector:
+    matchLabels:
+      app: metadata-registry
+  template:
+    metadata:
+      labels:
+        app: metadata-registry
+    spec:
+      containers:
+        - name: metadata-registry
+          image: registry.intellispec.com/platform/metadata-registry-service:1.0.0
+          ports:
+            - containerPort: 5001

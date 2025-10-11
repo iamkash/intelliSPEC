@@ -1,0 +1,12 @@
+{
+  "storage": {
+    "kind": "memory",
+    "bucket": "unused",
+    "prefix": "bench"
+  },
+  "vector_store": {
+    "kind": "memory",
+    "enabled": true,
+    "collection_name": "bench"
+  }
+}

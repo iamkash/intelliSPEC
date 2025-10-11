@@ -1,0 +1,54 @@
+# Temporal Dynamic Configuration for Development
+# Relaxed settings for local development
+
+system.forceSearchAttributesCacheRefreshOnRead:
+  - value: true
+    constraints: {}
+
+system.enableReadFromSecondaryAdvancedVisibility:
+  - value: false
+    constraints: {}
+
+frontend.enableServerVersionCheck:
+  - value: true
+    constraints: {}
+
+frontend.enableTokenNamespaceEnforcement:
+  - value: false
+    constraints: {}
+
+history.defaultActivityRetryPolicy:
+  - value:
+      InitialIntervalInSeconds: 1
+      MaximumIntervalInSeconds: 100
+      BackoffCoefficient: 2
+      MaximumAttempts: 0
+    constraints: {}
+
+history.defaultWorkflowRetryPolicy:
+  - value:
+      InitialIntervalInSeconds: 1
+      MaximumIntervalInSeconds: 100
+      BackoffCoefficient: 2
+      MaximumAttempts: 0
+    constraints: {}
+
+limit.maxIDLength:
+  - value: 255
+    constraints: {}
+
+limit.blobSizeLimitError:
+  - value: 2097152 # 2MB
+    constraints: {}
+
+limit.blobSizeLimitWarn:
+  - value: 524288 # 512KB
+    constraints: {}
+
+frontend.enableUpdateWorkflowExecution:
+  - value: true
+    constraints: {}
+
+frontend.enableUpdateWorkflowExecutionAsyncAccepted:
+  - value: true
+    constraints: {}

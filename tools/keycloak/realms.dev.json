@@ -1,0 +1,19 @@
+{
+  "serverUrl": "https://keycloak.dev.intellispec.local",
+  "username": "admin",
+  "password": "${KEYCLOAK_ADMIN_PASSWORD}",
+  "realms": [
+    {
+      "name": "intellispec-dev",
+      "realmFile": "infra/keycloak/realm-intellispec.json",
+      "clients": [
+        "tools/keycloak/clients/dev-web.json",
+        "tools/keycloak/clients/dev-api.json"
+      ]
+    }
+  ],
+  "scim": {
+    "provider": "workday",
+    "configFile": "tools/keycloak/scim.dev.json"
+  }
+}

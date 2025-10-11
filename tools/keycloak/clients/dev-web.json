@@ -1,0 +1,11 @@
+{
+  "clientId": "intellispec-web",
+  "enabled": true,
+  "redirectUris": [
+    "https://web.dev.intellispec.local/*"
+  ],
+  "publicClient": true,
+  "standardFlowEnabled": true,
+  "directAccessGrantsEnabled": true,
+  "protocolMappers": []
+}

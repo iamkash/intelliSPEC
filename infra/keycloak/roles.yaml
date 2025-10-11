@@ -1,0 +1,41 @@
+roles:
+  PlatformAdmin:
+    description: Manage platform-wide configuration, tenants, and marketplace modules.
+    permissions:
+      - feature_flags.manage
+      - tenants.create
+      - tenants.delete
+      - identity.realm.configure
+      - metadata.schemas.manage
+      - workflows.temporal.admin
+  TenantAdmin:
+    description: Configure tenant-specific settings, manage users, and approve modules.
+    permissions:
+      - identity.users.manage
+      - metadata.assets.manage
+      - workflows.temporal.trigger
+      - marketplace.modules.enable
+      - reports.approval
+  Inspector:
+    description: Execute inspection plans, capture multimodal data, and submit reports.
+    permissions:
+      - inspections.execute
+      - inspections.sync.offline
+      - assets.read
+      - reports.submit
+      - ai.tools.use
+  ReliabilityEngineer:
+    description: Analyze inspection data, manage corrective actions, and integrate with external systems.
+    permissions:
+      - analytics.dashboards.access
+      - integrations.cmms.sync
+      - metadata.recommendations.manage
+      - ai.tools.configure
+      - workflows.temporal.signal
+  Viewer:
+    description: Read-only access to dashboards and reports.
+    permissions:
+      - assets.read
+      - inspections.read
+      - reports.read
+

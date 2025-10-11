@@ -3,12 +3,26 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
+    "dev:platform": "bash scripts/dev-platform.sh",
+    "dev:platform:stop": "bash scripts/dev-stop.sh",
     "dev:web": "pnpm --filter web dev",
     "build:web": "pnpm --filter web build",
     "lint:web": "pnpm --filter web lint",
     "storybook:web": "pnpm --filter web storybook",
     "build:storybook:web": "pnpm --filter web storybook:build",
     "test:storybook:web": "pnpm --filter web test-storybook",
-    "test:storybook:update:web": "pnpm --filter web test-storybook:update"
+    "test:storybook:update:web": "pnpm --filter web test-storybook:update",
+    "dev:metadata": "pnpm --filter @intellispec/metadata-registry-service start:dev",
+    "build:metadata": "pnpm --filter @intellispec/metadata-registry-service build",
+    "dev:worker": "pnpm --filter @intellispec/metadata-worker start",
+    "dev:ai-ingestion": "pnpm --filter @intellispec/ai-ingestion-worker start",
+    "dev:ai-ingestion:listener": "pnpm --filter @intellispec/ai-ingestion-worker start:listener",
+    "bench:metrics": "node tools/ai-benchmark-metrics.mjs",
+    "bench:model-check": "node tools/model-upgrade-check.mjs",
+    "test:deps": "node scripts/test-deps.mjs",
+    "lint:rbac": "node scripts/lint-rbac.mjs"
+  },
+  "devDependencies": {
+    "js-yaml": "^4.1.0"
   }
 }

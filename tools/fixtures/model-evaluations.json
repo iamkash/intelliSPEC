@@ -1,0 +1,34 @@
+[
+  {
+    "model": "whisper-medium-v3.1",
+    "domain": "speech-transcription",
+    "last_benchmark": "2025-09-15T00:00:00Z",
+    "target_frequency_days": 30,
+    "baseline_accuracy": 0.935,
+    "sla_threshold": 0.90
+  },
+  {
+    "model": "yolov8x-intellispec-2025Q3",
+    "domain": "vision-defect-detection",
+    "last_benchmark": "2025-09-30T00:00:00Z",
+    "target_frequency_days": 21,
+    "baseline_accuracy": 0.907,
+    "sla_threshold": 0.88
+  },
+  {
+    "model": "unstructured-pipeline-1.6",
+    "domain": "document-parsing",
+    "last_benchmark": "2025-08-20T00:00:00Z",
+    "target_frequency_days": 45,
+    "baseline_accuracy": 0.89,
+    "sla_threshold": 0.85
+  },
+  {
+    "model": "st-intellispec-rag-embedding-2025.2",
+    "domain": "retrieval-embedding",
+    "last_benchmark": "2025-09-05T00:00:00Z",
+    "target_frequency_days": 60,
+    "baseline_accuracy": 0.94,
+    "sla_threshold": 0.92
+  }
+]

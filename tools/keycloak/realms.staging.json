@@ -1,0 +1,19 @@
+{
+  "serverUrl": "https://keycloak.staging.intellispec.local",
+  "username": "admin",
+  "password": "${KEYCLOAK_ADMIN_PASSWORD}",
+  "realms": [
+    {
+      "name": "intellispec-staging",
+      "realmFile": "infra/keycloak/realm-intellispec.json",
+      "clients": [
+        "tools/keycloak/clients/staging-web.json",
+        "tools/keycloak/clients/staging-api.json"
+      ]
+    }
+  ],
+  "scim": {
+    "provider": "workday",
+    "configFile": "tools/keycloak/scim.staging.json"
+  }
+}

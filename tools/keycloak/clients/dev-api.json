@@ -1,0 +1,8 @@
+{
+  "clientId": "intellispec-api",
+  "enabled": true,
+  "publicClient": false,
+  "serviceAccountsEnabled": true,
+  "redirectUris": [],
+  "protocolMappers": []
+}

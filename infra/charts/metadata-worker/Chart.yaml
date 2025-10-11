@@ -1,0 +1,6 @@
+apiVersion: v2
+name: metadata-worker
+description: Temporal metadata ingestion worker deployment for intelliSPEC
+version: 0.1.0
+appVersion: "0.1.0"
+type: application

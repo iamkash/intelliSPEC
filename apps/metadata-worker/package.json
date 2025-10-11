@@ -1,0 +1,23 @@
+{
+  "name": "@intellispec/metadata-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "tsx src/worker.ts",
+    "start:prod": "node dist/worker.js"
+  },
+  "dependencies": {
+    "@intellispec/workflows": "workspace:*",
+    "@temporalio/client": "^1.9.3",
+    "@temporalio/worker": "^1.9.3",
+    "kafkajs": "^2.2.4",
+    "temporalio": "1.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "tsx": "^4.7.0",
+    "typescript": "^5.4.0"
+  }
+}

@@ -1,0 +1,16 @@
+# Docker Compose Override - Skip building custom services for now
+# These services require pnpm install and proper build setup
+
+services:
+  # Disable custom microservices that need building
+  metadata-registry-service:
+    deploy:
+      replicas: 0
+
+  metadata-worker:
+    deploy:
+      replicas: 0
+
+  scim-audit-worker:
+    deploy:
+      replicas: 0

@@ -31,18 +31,22 @@ import {
 
 type DashboardShellProps = {
   children: React.ReactNode;
+  title?: string;
 };
 
 const NAV_ITEMS = [
   { label: "Mission Control", href: "#", icon: Home },
   { label: "Workstreams", href: "#", icon: Layers },
   { label: "AI Pipelines", href: "#", icon: LineChart },
-  { label: "Collaborators", href: "#", icon: MessageSquare },
+  { label: "Collaborators", href: "/conversation", icon: MessageSquare },
   { label: "Operational Risk", href: "#", icon: LifeBuoy },
   { label: "Settings", href: "#", icon: Settings },
 ];
 
-export const DashboardShell = ({ children }: DashboardShellProps) => {
+export const DashboardShell = ({
+  children,
+  title = "Operational Overview",
+}: DashboardShellProps) => {
   return (
     <SidebarProvider>
       <Sidebar collapsible="icon">
@@ -100,7 +104,7 @@ export const DashboardShell = ({ children }: DashboardShellProps) => {
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="h-4" />
-          <h1 className="text-sm font-medium">Operational Overview</h1>
+          <h1 className="text-sm font-medium">{title}</h1>
           <div className="ml-auto flex items-center gap-2">
             <Button
               type="button"
